@@ -388,6 +388,7 @@ ohlcv, err := client.Pools.GetOHLCV(ctx, "ethereum", "0xpool_address", &dexpapri
     Limit:    24,
 })
 
+// Transactions need a Dev or Pro plan; keyless and free keys get 403 plan_required.
 // Get the last hour of transactions for a pool. WithFrom and WithTo take a
 // relative offset ("-1h", "-24h"), RFC 3339, YYYY-MM-DD or Unix seconds; the
 // same shapes work for CreatedAfter / CreatedBefore on Pools.Filter and Tokens.Filter.
