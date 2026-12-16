@@ -17,9 +17,11 @@ type Paginator interface {
 // token scoped alike). The first page works with no API key. Paging past it
 // does not: a keyless caller sending a cursor gets a 403 whose Param is
 // "cursor", which GetNextPage returns unchanged as an *APIError, so check it
-// with IsKeyRequiredForPaging rather than looping forever. Any API key, a
-// free one included, removes the limit; set one with WithAPIKey before
-// calling GetNextPage again.
+// with IsKeyRequiredForPaging rather than looping forever. Set a key
+// with WithAPIKey before calling GetNextPage again. A free key reads 5 pages
+// per search and then gets a 403 that IsPageLimitReached detects; Dev, Pro and
+// Enterprise read every page. Do not change the options between pages: a cursor
+// only works with the parameters that issued it.
 type PoolsPaginator struct {
 	client      *Client
 	networkID   string // Optional, for network-specific queries

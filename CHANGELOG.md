@@ -1,5 +1,15 @@
 # Changelog
 
+## [1.14.0] - 2026-12-16
+
+Since 16 December 2026 a free key reads the first 5 pages of a pool or token search, and page 6 answers `403` with `plan_required`, `required_tier` `dev`. Dev, Pro and Enterprise read every page; without a key you get the first page.
+
+### Added
+- `IsPageLimitReached(err)` detects the `403` a search endpoint returns when the key's plan has no more pages. `IsKeyRequiredForPaging(err)` still means a key is missing.
+
+### Changed
+- The README and doc comments state the page limit. A cursor now works for one hour and only with the parameters that issued it. Keep the filters, the sort and `limit` the same from page to page, or the API answers `400` `invalid cursor`.
+
 ## [1.13.3] - 2026-11-23
 
 ### Changed
