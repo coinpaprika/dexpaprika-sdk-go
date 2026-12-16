@@ -28,7 +28,7 @@ const (
 
 	// Version of this SDK, reported in the User-Agent. Keep in step with the git
 	// tag; the module proxy serves tags, not this constant.
-	Version = "1.13.3"
+	Version = "1.14.0"
 
 	// APIKeyEnvVar is consulted when no key is passed to NewClient.
 	//
@@ -319,11 +319,10 @@ func IsRetryable(err error) bool {
 }
 
 // IsKeyRequiredForPaging reports whether err is the 403 a search endpoint
-// returns when a keyless caller sends a cursor: any API key, a free one
-// included, pages without limit, so this is never a reason to stop, only to
-// add a key. It matches the plan_required error that names "cursor" as the
-// param, which is the only case the search endpoints (/pools/search,
-// /tokens/search and their network-scoped forms) use it for today.
+// returns when a keyless caller sends a cursor. Adding an API key fixes it; a
+// free key reads 5 pages per search. It matches the plan_required error that
+// names "cursor" as the param and "free" as the required tier. A free key past
+// page 5 gets a paid tier instead: see IsPageLimitReached.
 func IsKeyRequiredForPaging(err error) bool {
 	var apiErr *APIError
 	if !errors.As(err, &apiErr) {
@@ -332,6 +331,23 @@ func IsKeyRequiredForPaging(err error) bool {
 
 	return apiErr.StatusCode == http.StatusForbidden &&
 		apiErr.RequiredTier == "free" &&
+		apiErr.Param == "cursor"
+}
+
+// IsPageLimitReached reports whether err is the 403 a search endpoint returns
+// when the key's plan has no more pages: a free key reads 5 pages per search,
+// while Dev, Pro and Enterprise read every page. Retrying does not help. It
+// matches the plan_required error that names "cursor" as the param and a paid
+// plan as the required tier.
+func IsPageLimitReached(err error) bool {
+	var apiErr *APIError
+	if !errors.As(err, &apiErr) {
+		return false
+	}
+
+	return apiErr.StatusCode == http.StatusForbidden &&
+		apiErr.RequiredTier != "" &&
+		apiErr.RequiredTier != "free" &&
 		apiErr.Param == "cursor"
 }
 

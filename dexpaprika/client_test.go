@@ -656,6 +656,32 @@ func TestIsRetryable(t *testing.T) {
 	}
 }
 
+// TestIsPageLimitReached checks the detector against the 403 a free key gets on
+// page 6 of a search, and against the keyless 403, which must not match.
+func TestIsPageLimitReached(t *testing.T) {
+	tests := []struct {
+		name string
+		err  error
+		want bool
+	}{
+		{"nil error", nil, false},
+		{"non-APIError", errors.New("regular error"), false},
+		{"free key past page 5", &APIError{StatusCode: 403, Err: ErrForbidden, RequiredTier: "dev", Param: "cursor"}, true},
+		{"keyless", &APIError{StatusCode: 403, Err: ErrForbidden, RequiredTier: "free", Param: "cursor"}, false},
+		{"different param", &APIError{StatusCode: 403, Err: ErrForbidden, RequiredTier: "dev", Param: "interval"}, false},
+		{"no tier", &APIError{StatusCode: 403, Err: ErrForbidden, Param: "cursor"}, false},
+		{"wrong status code", &APIError{StatusCode: 401, Err: ErrUnauthorized, RequiredTier: "dev", Param: "cursor"}, false},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := IsPageLimitReached(tc.err); got != tc.want {
+				t.Errorf("IsPageLimitReached(%v) = %v, want %v", tc.err, got, tc.want)
+			}
+		})
+	}
+}
+
 // TestIsKeyRequiredForPaging checks the detector against the keyless cursor
 // 403 and against errors that must NOT match it: a differently shaped 403,
 // one for a different param, and one for a tier other than "free".

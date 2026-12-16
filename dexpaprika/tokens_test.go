@@ -138,7 +138,7 @@ func TestTokens_GetPoolsCursorPagination(t *testing.T) {
 	}
 
 	// Following the cursor past the first page now needs an API key (a free
-	// key pages without limit); a keyless caller gets a 403 plan_required.
+	// key reads 5 pages per search); a keyless caller gets a 403 plan_required.
 	// CI on forks has no DEXPAPRIKA_API_KEY, so there is nothing to follow
 	// the cursor with. Skip rather than fail or burn a request into a 403.
 	if os.Getenv(APIKeyEnvVar) == "" {

@@ -267,13 +267,15 @@ For endpoints that return large collections, the SDK provides pagination helpers
 **The first page of a search result works with no key. Paging past it does
 not.** `/pools/search` and `/tokens/search` (network-scoped or not) return a
 403 on the second page, Param `"cursor"`, for a keyless caller. A free key
-pages without limit. Check for the 403 with
-`dexpaprika.IsKeyRequiredForPaging(err)` rather than looping into it. Get a
-free key at [console.dexpaprika.com](https://console.dexpaprika.com).
+reads 5 pages per search, and Dev, Pro and Enterprise read every page. Check for
+the 403 rather than looping into it: `dexpaprika.IsKeyRequiredForPaging(err)`
+means a key is missing, `dexpaprika.IsPageLimitReached(err)` means the plan has
+no more pages. Keep the options the same between pages, because a cursor only
+works with the parameters that issued it. Get a free key at [console.dexpaprika.com](https://console.dexpaprika.com).
 
 ```go
 // A key is required past the first page, so create the client with one.
-// A free key pages without limit: https://console.dexpaprika.com
+// A free key reads 5 pages per search: https://console.dexpaprika.com
 client := dexpaprika.NewClient(dexpaprika.WithAPIKey("api_your_key_here"))
 
 // Create a pools paginator
@@ -371,7 +373,7 @@ networkPools, err := client.Pools.ListByNetwork(ctx, "ethereum", &dexpaprika.Lis
 // /networks/{network}/dexes/{dex}/pools was removed (HTTP 410), so this now
 // targets /pools/search with a dex_name filter. It is cursor-paginated: pass
 // Cursor (from a response's NextCursor) to fetch the next page. The first
-// page works with no key; paging past it needs one (a free key is enough).
+// page works with no key; paging past it needs one (5 pages per search on a free key).
 dexPools, err := client.Pools.ListByDex(ctx, "ethereum", "uniswap_v3", &dexpaprika.ListOptions{
     Limit:   10,
     OrderBy: "volume_usd_24h",
@@ -493,7 +495,7 @@ tokenDetails, err := client.Tokens.GetDetails(ctx, "ethereum", "0xtoken_address"
 // This targets /networks/{network}/pools/search with token_address, so the
 // filter is network-scoped and results are cursor-paginated: pass
 // Cursor (from a response's NextCursor) to fetch the next page. The first
-// page works with no key; paging past it needs one (a free key is enough).
+// page works with no key; paging past it needs one (5 pages per search on a free key).
 tokenPools, err := client.Tokens.GetPools(ctx, "ethereum", "0xtoken_address", &dexpaprika.TokenPoolsOptions{
     ListOptions: &dexpaprika.ListOptions{
         Limit:   10,
@@ -513,7 +515,7 @@ client-side by their `Tokens` field.
 
 `Pools.Filter` targets the unified `/pools/search` endpoint. It is cursor-paginated
 (`Cursor` / `NextCursor`), and legacy sort values are normalized automatically. The
-first page works with no key; paging past it needs one (a free key is enough).
+first page works with no key; paging past it needs one (5 pages per search on a free key).
 
 ```go
 // Find high-volume pools on Ethereum
@@ -533,7 +535,7 @@ fmt.Printf("Found %d pools matching criteria (more pages: %v)\n", len(filtered.R
 return the flat row shape (`FilteredToken`): address, chain, price, volume, liquidity,
 FDV, transactions, and 24h price change. The API no longer returns token name/symbol
 here. Both are cursor-paginated: the first page works with no key, paging past it
-needs one (a free key is enough).
+needs one (5 pages per search on a free key).
 
 ```go
 // Get top tokens by volume
